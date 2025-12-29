@@ -1,0 +1,67 @@
+using UnityEngine;
+using System.Collections.Generic;
+using UnityEngine.UI;
+
+[System.Serializable]
+public class ShopItem
+{
+    public string id;
+    public string displayName;
+    public int price;
+    public string type; // "roupa" ou "arma"
+}
+
+public class ShopManager : MonoBehaviour
+{
+    public List<ShopItem> items = new List<ShopItem>();
+
+    // UI
+    public Transform itemsListParent;
+    public GameObject itemButtonPrefab; // prefab com Button + Text
+
+    // Referência para modal de confirmação (assign no Inspector)
+    public PurchaseConfirmation confirmationModal;
+
+    void Start()
+    {
+        PopulateShopUI();
+    }
+
+    void PopulateShopUI()
+    {
+        if (itemsListParent == null || itemButtonPrefab == null) return;
+        foreach (Transform c in itemsListParent) Destroy(c.gameObject);
+        for (int i = 0; i < items.Count; i++)
+        {
+            int idx = i;
+            GameObject go = Instantiate(itemButtonPrefab, itemsListParent);
+            Text t = go.GetComponentInChildren<Text>();
+            if (t != null) t.text = $"{items[idx].displayName} - R${items[idx].price}";
+            var btn = go.GetComponentInChildren<Button>();
+            if (btn != null)
+            {
+                btn.onClick.AddListener(() => OnBuyButton(idx));
+            }
+        }
+    }
+
+    public void OnBuyButton(int index)
+    {
+        if (index < 0 || index >= items.Count) return;
+        ShopItem item = items[index];
+        // Abre modal de confirmação antes de enviar para o WhatsApp
+        if (confirmationModal != null)
+        {
+            confirmationModal.Show(item.displayName, item.price, item.type, () =>
+            {
+                // callback Confirm
+                WhatsAppPurchase.SendPurchaseRequest(item.displayName, item.price, item.type);
+            });
+        }
+        else
+        {
+            // Se não tiver modal, abre direto
+            WhatsAppPurchase.SendPurchaseRequest(item.displayName, item.price, item.type);
+        }
+    }
+}

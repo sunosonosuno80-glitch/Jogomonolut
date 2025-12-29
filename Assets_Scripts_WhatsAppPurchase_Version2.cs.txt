@@ -1,0 +1,51 @@
+using UnityEngine;
+using UnityEngine.Networking;
+#if UNITY_ANDROID && !UNITY_EDITOR
+using System;
+#endif
+
+public static class WhatsAppPurchase
+{
+    // Número conforme informado (sem "+" nem espaços). Ex.: 12988590174
+    static string phoneNumber = "12988590174";
+
+    // Tenta abrir o app WhatsApp nativo quando possível; caso contrário, usa o link web
+    public static void SendPurchaseRequest(string itemName, int price, string itemType = "")
+    {
+        string gameName = "MeuJogoLuta3D";
+        string playerName = System.Environment.UserName;
+        string message = $"Olá, quero comprar: {itemName} (tipo: {itemType}) por R${price} no jogo {gameName}. Jogador: {playerName}";
+        string encoded = UnityWebRequest.EscapeURL(message);
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        // Prioriza WhatsApp Business (com.whatsapp.w4b), senão WhatsApp (com.whatsapp)
+        if (IsAppInstalled("com.whatsapp.w4b") || IsAppInstalled("com.whatsapp"))
+        {
+            string uri = $"whatsapp://send?phone={phoneNumber}&text={encoded}";
+            Application.OpenURL(uri);
+            return;
+        }
+#endif
+        // Fallback universal: wa.me (abre web ou app se instalado)
+        string webUrl = $"https://wa.me/{phoneNumber}?text={encoded}";
+        Application.OpenURL(webUrl);
+    }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+    static bool IsAppInstalled(string packageName)
+    {
+        try
+        {
+            AndroidJavaClass up = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+            AndroidJavaObject currentActivity = up.GetStatic<AndroidJavaObject>("currentActivity");
+            AndroidJavaObject pm = currentActivity.Call<AndroidJavaObject>("getPackageManager");
+            AndroidJavaObject launchIntent = pm.Call<AndroidJavaObject>("getLaunchIntentForPackage", packageName);
+            return launchIntent != null;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+#endif
+}

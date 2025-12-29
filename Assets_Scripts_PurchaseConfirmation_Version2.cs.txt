@@ -1,0 +1,42 @@
+using UnityEngine;
+using UnityEngine.UI;
+using System;
+
+public class PurchaseConfirmation : MonoBehaviour
+{
+    public GameObject panelRoot; // painel que será ativado/desativado
+    public Text titleText;
+    public Text bodyText;
+    public Button confirmButton;
+    public Button cancelButton;
+
+    Action onConfirm;
+
+    void Awake()
+    {
+        if (panelRoot != null) panelRoot.SetActive(false);
+        if (confirmButton != null) confirmButton.onClick.AddListener(OnConfirmClicked);
+        if (cancelButton != null) cancelButton.onClick.AddListener(Hide);
+    }
+
+    public void Show(string itemName, int price, string itemType, Action confirmCallback)
+    {
+        if (panelRoot == null) return;
+        panelRoot.SetActive(true);
+        titleText.text = "Confirmar compra";
+        bodyText.text = $"Deseja solicitar a compra de \"{itemName}\" (tipo: {itemType}) por R${price}?";
+        onConfirm = confirmCallback;
+    }
+
+    void OnConfirmClicked()
+    {
+        onConfirm?.Invoke();
+        Hide();
+    }
+
+    public void Hide()
+    {
+        if (panelRoot != null) panelRoot.SetActive(false);
+        onConfirm = null;
+    }
+}
